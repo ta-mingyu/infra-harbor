@@ -56,6 +56,8 @@ helm repo update
 
 ```bash
 helm install harbor harbor/harbor -n harbor -f harbor-values.yaml --version 1.16.0
+
+helm upgrade harbor harbor/harbor -n harbor -f harbor-values.yaml
 ```
 *(참고: 차트 버전은 상황에 맞게 최신 버전으로 조정 가능)*
 
