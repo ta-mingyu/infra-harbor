@@ -687,7 +687,16 @@ jobservice:
   ## The priority class to run the pod as
   priorityClassName:
   # containers to be run before the controller's container starts.
-  initContainers: []
+  initContainers:
+    - name: fix-permissions
+      image: busybox
+      command: ["sh", "-c", "chown -R 10000:10000 /var/log/jobs"]
+      securityContext:
+        runAsUser: 0
+      volumeMounts:
+        - name: job-logs
+          mountPath: /var/log/jobs
+          subPath: jobservice
   # Example:
   #
   # - name: wait
@@ -843,7 +852,16 @@ trivy:
   ## The priority class to run the pod as
   priorityClassName:
   # containers to be run before the controller's container starts.
-  initContainers: []
+  initContainers:
+    - name: fix-permissions
+      image: busybox
+      command: ["sh", "-c", "chown -R 10000:10000 /home/scanner/.cache"]
+      securityContext:
+        runAsUser: 0
+      volumeMounts:
+        - name: data
+          mountPath: /home/scanner/.cache
+          subPath: trivy
   # Example:
   #
   # - name: wait
@@ -938,7 +956,16 @@ database:
     ## The priority class to run the pod as
     priorityClassName:
     # containers to be run before the controller's container starts.
-    extrInitContainers: []
+    extrInitContainers:
+      - name: fix-permissions
+        image: busybox
+        command: ["sh", "-c", "chown -R 999:999 /var/lib/postgresql/data"]
+        securityContext:
+          runAsUser: 0
+        volumeMounts:
+          - name: database-data
+            mountPath: /var/lib/postgresql/data
+            subPath: database
     # Example:
     #
     # - name: wait
