@@ -17,7 +17,7 @@
 *   **`pvc.yaml`**: 위 PV와 바인딩되는 Persistent Volume Claim. 모든 Harbor 컴포넌트(Registry, JobService, DB, Redis, Trivy)가 이 PVC를 공유합니다.
 *   **`harbor-values.yaml`**: Harbor Helm Chart의 사용자 정의 설정 파일.
     *   **Service Type**: `NodePort`
-    *   **Ports**: HTTP(`30002`), HTTPS(`30003`)
+    *   **Ports**: HTTP(`31030`), HTTPS(`31030`)
     *   **Persistence**: `harbor-pvc`를 기존 클레임(`existingClaim`)으로 사용하여 모든 데이터를 한곳에 저장합니다.
 
 ## 🚀 설치 방법 (Installation)
@@ -63,9 +63,9 @@ helm install harbor harbor/harbor -n harbor -f harbor-values.yaml --version 1.16
 
 설치가 완료되면 잠시 후 Pod들이 모두 `Running` 상태가 됩니다.
 
-*   **웹 포털 접속 주소**: `https://<NODE_IP>:30003`
-    *   Docker Desktop/Local 환경일 경우: `https://localhost:30003` 또는 `https://127.0.0.1:30003`
-    *   설정된 외부 IP: `https://10.175.232.21:30003` (환경에 따라 IP 변경 필요)
+*   **웹 포털 접속 주소**: `https://<NODE_IP>:31030`
+    *   Docker Desktop/Local 환경일 경우: `https://localhost:31030` 또는 `https://127.0.0.1:31030`
+    *   설정된 외부 IP: `https://10.175.232.21:31030` (환경에 따라 IP 변경 필요)
 *   **초기 관리자 암호**:
     *   아이디: `admin`
     *   암호: `Harbor12345` (또는 values 파일의 `harborAdminPassword` 참조)
