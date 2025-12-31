@@ -1,93 +1,97 @@
-# harbor
+# Harbor on Kubernetes
 
+이 프로젝트는 Helm을 사용하여 Kubernetes 클러스터에 Harbor를 설치하고 구성하기 위한 것입니다. 지속적인 데이터 저장을 위해 호스트 경로(HostPath) 기반의 정적 PV(Persistent Volume)와 PVC(Persistent Volume Claim)를 사용합니다.
 
+## 📋 사전 준비 사항 (Prerequisites)
 
-## Getting started
+1.  **Kubernetes Cluster**: 동작 중인 K8s 클러스터 (Docker Desktop, Minikube, 또는 베어메탈 등).
+2.  **Helm**: Helm 3.x 이상 설치.
+3.  **데이터 디렉토리**:
+    *   이 구성은 Node의 `/k8s-data/harbor` 경로를 데이터 저장소로 사용합니다.
+    *   K8s Node(또는 Docker Desktop VM) 내에 해당 디렉토리가 생성되어 있거나, 자동으로 생성될 수 있는 권한이 있어야 합니다.
+    *   **주의**: Windows WSL/Docker Desktop 사용 시, 이 경로는 WSL VM 내부의 경로입니다.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 🛠️ 구성 요소 설명
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+*   **`pv.yaml`**: 50Gi 용량의 Persistent Volume. `ReadWriteMany` 모드와 `local-storage` 클래스를 사용하며, 호스트의 `/k8s-data/harbor` 경로에 매핑됩니다.
+*   **`pvc.yaml`**: 위 PV와 바인딩되는 Persistent Volume Claim. 모든 Harbor 컴포넌트(Registry, JobService, DB, Redis, Trivy)가 이 PVC를 공유합니다.
+*   **`harbor-values.yaml`**: Harbor Helm Chart의 사용자 정의 설정 파일.
+    *   **Service Type**: `NodePort`
+    *   **Ports**: HTTP(`30002`), HTTPS(`30003`)
+    *   **Persistence**: `harbor-pvc`를 기존 클레임(`existingClaim`)으로 사용하여 모든 데이터를 한곳에 저장합니다.
 
-## Add your files
+## 🚀 설치 방법 (Installation)
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+### 1. 네임스페이스 및 스토리지 구성
 
+먼저 Harbor가 사용할 네임스페이스를 생성하고(선택 사항), PV와 PVC를 배포합니다.
+
+```bash
+# 네임스페이스 생성 (필요 시)
+kubectl create namespace harbor
+
+# PV 및 PVC 생성
+kubectl apply -f pv.yaml
+kubectl apply -f pvc.yaml
 ```
-cd existing_repo
-git remote add origin http://10.175.232.16/infra/helm/harbor.git
-git branch -M main
-git push -uf origin main
+
+**확인**: PV와 PVC가 `Bound` 상태인지 확인합니다.
+```bash
+kubectl get pvc -n harbor
+kubectl get pv
 ```
 
-## Integrate with your tools
+### 2. Helm 저장소 추가
 
-- [ ] [Set up project integrations](http://10.175.232.16/infra/helm/harbor/-/settings/integrations)
+Harbor 공식 Helm 저장소를 추가하고 업데이트합니다.
 
-## Collaborate with your team
+```bash
+helm repo add harbor https://helm.goharbor.io
+helm repo update
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+### 3. Harbor 설치
 
-## Test and Deploy
+`harbor-values.yaml` 설정을 적용하여 설치를 진행합니다.
 
-Use the built-in continuous integration in GitLab.
+```bash
+helm install harbor harbor/harbor -n harbor -f harbor-values.yaml --version 1.16.0
+```
+*(참고: 차트 버전은 상황에 맞게 최신 버전으로 조정 가능)*
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## 🌐 접속 정보 (Access)
 
-***
+설치가 완료되면 잠시 후 Pod들이 모두 `Running` 상태가 됩니다.
 
-# Editing this README
+*   **웹 포털 접속 주소**: `https://<NODE_IP>:30003`
+    *   Docker Desktop/Local 환경일 경우: `https://localhost:30003` 또는 `https://127.0.0.1:30003`
+    *   설정된 외부 IP: `https://10.175.232.21:30003` (환경에 따라 IP 변경 필요)
+*   **초기 관리자 암호**:
+    *   아이디: `admin`
+    *   암호: `Harbor12345` (또는 values 파일의 `harborAdminPassword` 참조)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 🗑️ 삭제 방법 (Uninstallation)
 
-## Suggestions for a good README
+Harbor 및 관련 리소스를 삭제합니다.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+# Helm 릴리스 삭제
+helm uninstall harbor -n harbor
 
-## Name
-Choose a self-explaining name for your project.
+# PV/PVC 삭제 (데이터도 삭제하려면 호스트 경로의 파일도 정리 필요)
+kubectl delete -f pvc.yaml -f pv.yaml
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## ⚠️ 트러블슈팅 (Troubleshooting)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+1.  **PVC가 바인딩되지 않음 (`Pending`)**:
+    *   `storageClassName`이 PV와 PVC 간에 일치하는지 확인하세요 (`local-storage`).
+    *   PV의 용량(`50Gi`)이 PVC 요청량보다 크거나 같은지 확인하세요.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+2.  **Pod가 `Pending` 상태**:
+    *   `kubectl describe pod <pod-name> -n harbor` 명령어로 이벤트를 확인하세요.
+    *   주로 스토리지 마운트 실패나 리소스 부족이 원인일 수 있습니다.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+3.  **접속 불가**:
+    *   `kubectl get svc -n harbor`로 `harbor-portal` 서비스의 NodePort가 `30003`인지 확인하세요.
+    *   방화벽 설정이나 네트워크 정책을 확인하세요.

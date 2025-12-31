@@ -81,12 +81,12 @@ expose:
         # The service port Harbor listens on when serving HTTP
         port: 80
         # The node port Harbor listens on when serving HTTP
-        nodePort: 31030
+        nodePort: 30002
       https:
         # The service port Harbor listens on when serving HTTPS
         port: 443
         # The node port Harbor listens on when serving HTTPS
-        nodePort: 31030
+        nodePort: 30003
     # Annotations on the nodePort service
     annotations: {}
     # nodePort-specific labels
@@ -120,7 +120,7 @@ expose:
 # the IP address of k8s node
 #
 # If Harbor is deployed behind the proxy, set it as the URL of proxy
-externalURL: http://10.175.232.21:31030
+externalURL: https://10.175.232.21:30003
 
 # The persistence is enabled by default and a default StorageClass
 # is needed in the k8s cluster to provision volumes dynamically.
@@ -140,46 +140,46 @@ persistence:
     registry:
       # Use the existing PVC which must be created manually before bound,
       # and specify the "subPath" if the PVC is shared with other components
-      existingClaim: ""
+      existingClaim: "harbor-pvc"
       # Specify the "storageClass" used to provision the volume. Or the default
       # StorageClass will be used (the default).
       # Set it to "-" to disable dynamic provisioning
       storageClass: ""
       subPath: ""
-      accessMode: ReadWriteOnce
-      size: 5Gi
+      accessMode: ReadWriteMany
+      size: 30Gi
       annotations: {}
     jobservice:
       jobLog:
-        existingClaim: ""
+        existingClaim: "harbor-pvc"
         storageClass: ""
-        subPath: ""
-        accessMode: ReadWriteOnce
+        subPath: "jobservice"
+        accessMode: ReadWriteMany
         size: 1Gi
         annotations: {}
     # If external database is used, the following settings for database will
     # be ignored
     database:
-      existingClaim: ""
+      existingClaim: "harbor-pvc"
       storageClass: ""
-      subPath: ""
-      accessMode: ReadWriteOnce
-      size: 1Gi
+      subPath: "database"
+      accessMode: ReadWriteMany
+      size: 10Gi
       annotations: {}
     # If external Redis is used, the following settings for Redis will
     # be ignored
     redis:
-      existingClaim: ""
+      existingClaim: "harbor-pvc"
       storageClass: ""
-      subPath: ""
-      accessMode: ReadWriteOnce
-      size: 1Gi
+      subPath: "redis"
+      accessMode: ReadWriteMany
+      size: 5Gi
       annotations: {}
     trivy:
-      existingClaim: ""
+      existingClaim: "harbor-pvc"
       storageClass: ""
-      subPath: ""
-      accessMode: ReadWriteOnce
+      subPath: "trivy"
+      accessMode: ReadWriteMany
       size: 5Gi
       annotations: {}
   # Define which storage backend is used for registry to store
