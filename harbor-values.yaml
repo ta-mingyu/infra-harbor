@@ -8,7 +8,7 @@ expose:
     # Note: if the "expose.type" is "ingress" and TLS is disabled,
     # the port must be included in the command when pulling/pushing images.
     # Refer to https://github.com/goharbor/harbor/issues/5291 for details.
-    enabled: false
+    enabled: true
     # The source of the tls certificate. Set as "auto", "secret"
     # or "none" and fill the information in the corresponding section
     # 1) auto: generate the tls certificate automatically
@@ -20,7 +20,7 @@ expose:
     auto:
       # The common name used to generate the certificate, it's necessary
       # when the type isn't "ingress"
-      commonName: ""
+      commonName: "10.175.232.21"
     secret:
       # The name of secret which contains keys named:
       # "tls.crt" - the certificate
@@ -81,7 +81,7 @@ expose:
         # The service port Harbor listens on when serving HTTP
         port: 80
         # The node port Harbor listens on when serving HTTP
-        nodePort: 31030
+        nodePort: 31031
       https:
         # The service port Harbor listens on when serving HTTPS
         port: 443
@@ -1039,7 +1039,16 @@ redis:
     ## The priority class to run the pod as
     priorityClassName:
     # containers to be run before the controller's container starts.
-    initContainers: []
+    initContainers:
+      - name: fix-permissions
+        image: busybox
+        command: ["sh", "-c", "chown -R 999:999 /var/lib/redis"]
+        securityContext:
+          runAsUser: 0
+        volumeMounts:
+          - name: data
+            mountPath: /var/lib/redis
+            subPath: redis
     # Example:
     #
     # - name: wait
