@@ -768,7 +768,16 @@ registry:
   ## The priority class to run the pod as
   priorityClassName:
   # containers to be run before the controller's container starts.
-  initContainers: []
+  initContainers:
+    - name: fix-permissions
+      image: busybox
+      command: ["sh", "-c", "chown -R 10000:10000 /storage"]
+      securityContext:
+        runAsUser: 0
+      volumeMounts:
+        - name: registry-data
+          mountPath: /storage
+          subPath: ""
   # Example:
   #
   # - name: wait
